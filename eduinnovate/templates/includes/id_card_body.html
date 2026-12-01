@@ -1,0 +1,118 @@
+{#- id_card_body.html: ONE student's card (front + back). Needs the variable `doc` = the Student. -#}
+{#- ---------- SCHOOL DETAILS (from Company + Address) ---------- -#}
+{%- set co_name = frappe.db.get_single_value("Global Defaults", "default_company") -%}
+{%- set co = frappe.db.get_value("Company", co_name, ["company_name", "company_logo", "phone_no", "email", "website"], as_dict=True) if co_name else None -%}
+{%- set a_links = frappe.get_all("Dynamic Link", filters={"link_doctype": "Company", "link_name": co_name, "parenttype": "Address"}, fields=["parent"], parent_doctype="Address") if co_name else [] -%}
+{%- set a_list = frappe.get_all("Address", filters={"name": ["in", a_links | map(attribute="parent") | list], "disabled": 0}, fields=["address_line1", "address_line2", "city", "state", "pincode", "phone", "email_id"], order_by="is_primary_address desc, creation asc", limit_page_length=1) if a_links else [] -%}
+{%- set A = a_list[0] if a_list else None -%}
+{%- set school_name = co.company_name if co else "Your School Name" -%}
+{%- set school_logo = co.company_logo if co else None -%}
+{%- set school_address = (([A.address_line1, A.address_line2, A.city, A.state] | select | join(", ")) ~ ((" - " ~ A.pincode) if A.pincode else "")) if A else "Add the school address: Address, linked to Company" -%}
+{%- set school_phone = (A.phone if A and A.phone else None) or (co.phone_no if co else None) -%}
+{%- set school_email = (A.email_id if A and A.email_id else None) or (co.email if co else None) -%}
+{%- set school_web = co.website if co else None -%}
+{%- set cmeta = frappe.get_meta("Company") -%}
+{%- set pr_name = frappe.db.get_value("Company", co_name, "custom_principal_name") if (co_name and cmeta.has_field("custom_principal_name")) else None -%}
+{%- set pr_sign = frappe.db.get_value("Company", co_name, "custom_principal_signature") if (co_name and cmeta.has_field("custom_principal_signature")) else None -%}
+{#- fallback: no custom field needed. Attach an image whose file name contains "sign" (e.g. principal_sign.png) to the Company. -#}
+{%- if not pr_sign and co_name -%}
+  {%- set sf = frappe.get_all("File", filters={"attached_to_doctype": "Company", "attached_to_name": co_name, "file_name": ["like", "%sign%"]}, fields=["file_url"], order_by="creation desc", limit_page_length=1) -%}
+  {%- set pr_sign = sf[0].file_url if sf else None -%}
+{%- endif -%}
+{#- second fallback: a file named principal_sign.* uploaded anywhere (e.g. from the File list), even if not attached to the Company -#}
+{%- if not pr_sign -%}
+  {%- set sf2 = frappe.get_all("File", filters={"file_name": ["like", "principal_sign%"], "is_folder": 0}, fields=["file_url"], order_by="creation desc", limit_page_length=1) -%}
+  {%- set pr_sign = sf2[0].file_url if sf2 else None -%}
+{%- endif -%}
+
+{#- ---------- STUDENT DATA (from linked records) ---------- -#}
+{%- set enr = frappe.get_all("Program Enrollment", filters={"student": doc.name, "docstatus": ["<", 2]}, fields=["name", "program", "academic_year", "student_batch_name", "boarding_student", "school_house"], order_by="creation desc", limit_page_length=1) -%}
+{%- set e = enr[0] if enr else None -%}
+{%- set grp = frappe.get_all("Student Group Student", filters={"student": doc.name, "active": 1}, fields=["parent", "group_roll_number"], parent_doctype="Student Group", limit_page_length=1) -%}
+{%- set roll = grp[0].group_roll_number if grp else None -%}
+{%- set ay = frappe.db.get_value("Academic Year", e.academic_year, ["year_start_date", "year_end_date"], as_dict=True) if (e and e.academic_year) else None -%}
+{%- set home = [doc.address_line_1, doc.address_line_2, doc.city, doc.state] | select | join(", ") -%}
+
+<div class="idpair">
+{# ============================== FRONT ============================== #}
+<div class="idc">
+  <div class="hd">
+    {% if school_logo %}
+    <table><tr>
+      <td class="lg"><div class="logobox"><img src="{{ school_logo }}"></div></td>
+      <td><div class="sn">{{ school_name }}</div><div class="sa">{{ school_address }}</div></td>
+    </tr></table>
+    {% else %}
+    <div class="sn">{{ school_name }}</div>
+    <div class="sa">{{ school_address }}</div>
+    {% endif %}
+  </div>
+
+  <div class="ph-wrap"><div class="ph">
+    {% if doc.image %}<img src="{{ doc.image }}">{% else %}<div class="ph-empty">PHOTO</div>{% endif %}
+  </div></div>
+
+  <div class="nm">{{ doc.student_name or doc.first_name }}</div>
+  <div class="cl">{{ e.program if e else "" }}{% if e and e.student_batch_name %} &bull; {{ e.student_batch_name }}{% endif %}</div>
+
+  <table class="kv">
+    <tr><td class="k">ID No.</td><td class="v">{{ doc.name }}</td></tr>
+    <tr><td class="k">Enrol. No.</td><td class="v">{{ e.name if e else "-" }}</td></tr>
+    <tr><td class="k">Roll No.</td><td class="v">{{ roll if roll else "-" }}</td></tr>
+    <tr><td class="k">Session</td><td class="v">{{ e.academic_year if e else "-" }}</td></tr>
+  </table>
+
+  <div class="ft"><table><tr>
+    <td style="width: 24mm; padding-left: 2.2mm">
+      {% if e %}<div class="badge">{{ "HOSTELER" if e.boarding_student else "DAY SCHOLAR" }}</div>{% endif %}
+    </td>
+    <td>
+      <div class="sigbox">
+        {% if pr_sign %}<img class="sigimg" src="{{ pr_sign }}">{% else %}<div style="height: 5.2mm"></div>{% endif %}
+        <div class="sigline">{% if pr_name %}<span class="signame">{{ pr_name }}</span><br>{% endif %}Principal</div>
+      </div>
+    </td>
+  </tr></table></div>
+</div>
+
+{# ============================== BACK ============================== #}
+<div class="idc">
+  <div class="hd" style="padding: 1.4mm 1.5mm">
+    <div class="sn" style="font-size: 6.6pt">{{ school_name }}</div>
+  </div>
+
+  <table class="kv" style="margin-top: 1.2mm">
+    <tr><td class="k">Name</td><td class="v">{{ doc.student_name or doc.first_name }}</td></tr>
+    <tr><td class="k">D.O.B.</td><td class="v">{{ frappe.utils.formatdate(doc.date_of_birth) if doc.date_of_birth else "-" }}</td></tr>
+    <tr><td class="k">Blood Group</td><td class="v">{{ doc.blood_group or "-" }}</td></tr>
+    {% if e and e.school_house %}<tr><td class="k">House</td><td class="v">{{ e.school_house }}</td></tr>{% endif %}
+    <tr><td class="k">Student Ph.</td><td class="v">{{ doc.student_mobile_number or "-" }}</td></tr>
+  </table>
+
+  <div class="sec">PARENT / GUARDIAN</div>
+  <div class="txt">
+    {% for gd in doc.guardians[:2] %}
+      <b>{{ gd.guardian_name }}</b>{% if gd.relation %} ({{ gd.relation }}){% endif %}<br>
+      {%- set gm = frappe.db.get_value("Guardian", gd.guardian, "mobile_number") -%}
+      {% if gm %}Ph: {{ gm }}<br>{% endif %}
+    {% else %}-{% endfor %}
+  </div>
+
+  <div class="sec">HOME ADDRESS</div>
+  <div class="txt">{{ home or "-" }}{% if doc.pincode %} - {{ doc.pincode }}{% endif %}</div>
+
+  <div class="sec">SESSION</div>
+  <div class="txt">
+    {{ e.academic_year if e else "-" }}<br>
+    {% if ay %}{{ frappe.utils.formatdate(ay.year_start_date) }} to {{ frappe.utils.formatdate(ay.year_end_date) }}<br>
+    <b>Valid till: {{ frappe.utils.formatdate(ay.year_end_date) }}</b>{% endif %}
+  </div>
+
+  <div class="ft2">
+    If found, please return to:<br>
+    <b>{{ school_name }}</b><br>
+    {{ school_address }}<br>
+    {{ [school_phone, school_email] | select | join(" &bull; ") | safe }}{% if school_web %}<br>{{ school_web }}{% endif %}
+  </div>
+</div>
+</div>

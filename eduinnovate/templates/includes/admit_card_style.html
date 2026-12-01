@@ -1,0 +1,39 @@
+{#- admit_card_style.html: shared CSS for Individual and Bulk Student Admit Cards -#}
+{%- set THEME = "#1d3b6e" -%}
+{%- set ACCENT = "#f2a900" -%}
+
+<style>
+  .adc-wrap { width: 190mm; margin: 0 auto 6mm auto; border: 0.4mm solid {{ THEME }}; border-radius: 2.5mm; overflow: hidden;
+              background: #fff; color: #111; font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt;
+              box-sizing: border-box; page-break-inside: avoid; break-inside: avoid; }
+  .adc-hd { background: {{ THEME }}; color: #fff; padding: 3mm 4mm; border-bottom: 1.2mm solid {{ ACCENT }};
+            -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .adc-hd table { width: 100%; border-collapse: collapse; }
+  .adc-hd td { vertical-align: middle; padding: 0; }
+  .adc-hd .lg { width: 16mm; }
+  .adc-hd .logobox { width: 13mm; height: 13mm; background: #fff; border-radius: 6.5mm; text-align: center; overflow: hidden; }
+  .adc-hd .logobox img { max-width: 11mm; max-height: 11mm; margin-top: 1mm; }
+  .adc-hd .sn { font-size: 13pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.4pt; text-align: center; }
+  .adc-hd .sa { font-size: 7.5pt; margin-top: 0.8mm; text-align: center; opacity: 0.95; }
+  .adc-title { text-align: center; background: #f0f4fa; color: {{ THEME }}; font-weight: bold; font-size: 10pt;
+               letter-spacing: 1pt; padding: 1.5mm 0; border-bottom: 0.3mm solid #ccc; text-transform: uppercase;
+               -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .adc-info { width: 100%; border-collapse: collapse; margin-top: 2mm; }
+  .adc-info td { padding: 1.2mm 3mm; font-size: 8.5pt; vertical-align: top; }
+  .adc-info .k { color: #555; width: 28mm; font-weight: normal; white-space: nowrap; }
+  .adc-info .v { font-weight: bold; color: #111; }
+  .adc-photo-cell { width: 30mm; text-align: center; vertical-align: middle !important; padding: 2mm 4mm !important; }
+  .adc-ph { width: 24mm; height: 29mm; border: 0.4mm solid {{ THEME }}; padding: 0.4mm; margin: 0 auto; }
+  .adc-ph img { width: 24mm; height: 29mm; display: block; object-fit: cover; }
+  .adc-ph-empty { width: 24mm; height: 29mm; line-height: 29mm; color: #aaa; font-size: 7pt; text-align: center; }
+  .adc-sub { width: 96%; margin: 2.5mm auto; border-collapse: collapse; }
+  .adc-sub th { background: {{ THEME }}; color: #fff; font-size: 7.5pt; font-weight: bold; padding: 1.4mm 1.8mm;
+                border: 0.25mm solid {{ THEME }}; text-align: left; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .adc-sub td { padding: 1.3mm 1.8mm; border: 0.25mm solid #bbb; font-size: 7.5pt; }
+  .adc-sub tr:nth-child(even) td { background: #fafafa; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .adc-ft { width: 96%; margin: 5mm auto 2.5mm auto; border-collapse: collapse; }
+  .adc-ft td { vertical-align: bottom; font-size: 8pt; text-align: center; width: 33.3%; }
+  .adc-sigbox { width: 38mm; margin: 0 auto; text-align: center; }
+  .adc-sigimg { display: block; margin: 0 auto 0.5mm; max-height: 8mm; max-width: 32mm; mix-blend-mode: multiply; }
+  .adc-sigline { border-top: 0.3mm solid #333; padding-top: 0.8mm; font-weight: bold; font-size: 7.5pt; }
+</style>

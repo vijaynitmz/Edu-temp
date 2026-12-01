@@ -1,0 +1,42 @@
+{#- id_card_style.html: colours + CSS shared by every ID-card print format. Edit THEME / ACCENT here. -#}
+{#- ---------- CONFIG ---------- -#}
+{%- set THEME = "#1d3b6e" -%}
+{%- set ACCENT = "#f2a900" -%}
+
+<style>
+  .idc { width: 54mm; height: 86mm; border: 0.3mm solid {{ THEME }}; border-radius: 2.5mm; overflow: hidden; position: relative;
+         float: left; margin: 2mm 4mm; box-sizing: border-box; background: #fff; color: #111; font-family: Arial, Helvetica, sans-serif; font-size: 6.6pt; }
+  .idc table { width: 100%; border-collapse: collapse; }
+  .idc td { font-size: 6.6pt; }
+  .idc .hd { background: {{ THEME }}; color: #fff; text-align: center; padding: 1.4mm 1.5mm 1.1mm; border-bottom: 0.9mm solid {{ ACCENT }};
+             -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .idc .hd td { vertical-align: middle; padding: 0; }
+  .idc .hd .lg { width: 10.5mm; }
+  .idc .hd .logobox { width: 9mm; height: 9mm; background: #fff; border-radius: 4.5mm; text-align: center; overflow: hidden; }
+  .idc .hd .logobox img { max-width: 7.6mm; max-height: 7.6mm; margin-top: 0.7mm; }
+  .idc .sn { font-size: 8pt; font-weight: bold; letter-spacing: .2pt; text-transform: uppercase; line-height: 1.15; }
+  .idc .sa { font-size: 4.6pt; margin-top: 0.5mm; line-height: 1.2; }
+  .idc .ph-wrap { text-align: center; margin-top: 2mm; }
+  .idc .ph { width: 22mm; height: 27mm; margin: 0 auto; border: 0.5mm solid {{ THEME }}; padding: 0.3mm; }
+  .idc .ph img { width: 22mm; height: 27mm; display: block; }
+  .idc .ph-empty { width: 22mm; height: 27mm; line-height: 27mm; color: #aaa; text-align: center; }
+  .idc .nm { text-align: center; font-size: 9pt; font-weight: bold; color: {{ THEME }}; height: 7.6mm; line-height: 1.12; margin: 1.4mm 1.5mm 0; overflow: hidden; }
+  .idc .cl { text-align: center; font-size: 7pt; font-weight: bold; margin-bottom: 1mm; }
+  .idc .kv td { padding: 0.45mm 2.2mm; vertical-align: top; }
+  .idc .kv .k { color: #555; width: 15mm; white-space: nowrap; }
+  .idc .kv .v { font-weight: bold; }
+  .idc .badge { display: block; width: 21mm; margin: 0 0 0.4mm; text-align: center; font-weight: bold; font-size: 6.6pt; letter-spacing: .6pt;
+                color: #fff; background: {{ THEME }}; border-radius: 3mm; padding: 0.7mm 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .idc .ft { position: absolute; bottom: 1.4mm; left: 0; width: 100%; font-size: 5pt; color: #444; line-height: 1.2; }
+  .idc .ft td { vertical-align: bottom; padding: 0; }
+  .idc .ft .sigbox { width: 26mm; margin: 0 3mm 0 auto; text-align: center; }
+  .idc .ft .sigimg { display: block; margin: 0 auto 0.2mm; max-height: 5.2mm; max-width: 22mm; mix-blend-mode: multiply; }
+  .idc .ft .sigline { border-top: 0.2mm solid #333; padding-top: 0.3mm; }
+  .idc .ft .signame { font-weight: bold; font-size: 5.2pt; color: #111; }
+  .idc .sec { background: {{ THEME }}; color: #fff; font-size: 5.8pt; font-weight: bold; letter-spacing: .6pt; padding: 0.5mm 2.2mm; margin-top: 1.4mm;
+              -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .idc .txt { padding: 0.8mm 2.2mm 0; line-height: 1.25; }
+  .idc .ft2 { position: absolute; bottom: 0; left: 0; width: 100%; background: {{ THEME }}; color: #fff; text-align: center; padding: 1.2mm 1.5mm 1.4mm;
+              font-size: 5pt; line-height: 1.25; border-top: 0.8mm solid {{ ACCENT }}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .idpair { float: left; width: 128mm; height: 90mm; page-break-inside: avoid; break-inside: avoid; }
+</style>

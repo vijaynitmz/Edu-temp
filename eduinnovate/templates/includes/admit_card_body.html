@@ -1,0 +1,181 @@
+{#- admit_card_body.html: ONE student's admit card. Expects `doc` = Student document. -#}
+{#- ---------- 1. SCHOOL, PRINCIPAL & EXAM CONTROLLER DETAILS (from Company) ---------- -#}
+{%- set co_name = frappe.db.get_single_value("Global Defaults", "default_company") -%}
+{%- set co = frappe.db.get_value("Company", co_name, ["company_name", "company_logo", "phone_no", "email", "website"], as_dict=True) if co_name else None -%}
+{%- set a_links = frappe.get_all("Dynamic Link", filters={"link_doctype": "Company", "link_name": co_name, "parenttype": "Address"}, fields=["parent"], parent_doctype="Address") if co_name else [] -%}
+{%- set a_list = frappe.get_all("Address", filters={"name": ["in", a_links | map(attribute="parent") | list], "disabled": 0}, fields=["address_line1", "address_line2", "city", "state", "pincode"], order_by="is_primary_address desc, creation asc", limit_page_length=1) if a_links else [] -%}
+{%- set A = a_list[0] if a_list else None -%}
+{%- set school_name = co.company_name if co else "Your School Name" -%}
+{%- set school_logo = co.company_logo if co else None -%}
+{%- set school_address = (([A.address_line1, A.address_line2, A.city, A.state] | select | join(", ")) ~ ((" - " ~ A.pincode) if A.pincode else "")) if A else "" -%}
+
+{%- set cmeta = frappe.get_meta("Company") -%}
+{#- Principal Signature & Name -#}
+{%- set pr_name = frappe.db.get_value("Company", co_name, "custom_principal_name") if (co_name and cmeta.has_field("custom_principal_name")) else None -%}
+{%- set pr_sign = frappe.db.get_value("Company", co_name, "custom_principal_signature") if (co_name and cmeta.has_field("custom_principal_signature")) else None -%}
+{%- if not pr_sign and co_name -%}
+  {%- set sf = frappe.get_all("File", filters={"attached_to_doctype": "Company", "attached_to_name": co_name, "file_name": ["like", "%principal%"]}, fields=["file_url"], order_by="creation desc", limit_page_length=1) -%}
+  {%- set pr_sign = sf[0].file_url if sf else None -%}
+{%- endif -%}
+{%- if not pr_sign and co_name -%}
+  {%- set sf_fallback = frappe.get_all("File", filters={"attached_to_doctype": "Company", "attached_to_name": co_name, "file_name": ["like", "%sign%"]}, fields=["file_url", "file_name"], order_by="creation desc") -%}
+  {%- for f in sf_fallback -%}
+    {%- if "controller" not in (f.file_name | lower) and not pr_sign -%}
+      {%- set pr_sign = f.file_url -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
+{%- if not pr_sign -%}
+  {%- set sf2 = frappe.get_all("File", filters={"file_name": ["like", "principal_sign%"], "is_folder": 0}, fields=["file_url"], order_by="creation desc", limit_page_length=1) -%}
+  {%- set pr_sign = sf2[0].file_url if sf2 else None -%}
+{%- endif -%}
+
+{#- Exam Controller Signature & Name (attach controller_sign.png to Company, or leave blank) -#}
+{%- set ec_name = frappe.db.get_value("Company", co_name, "custom_exam_controller_name") if (co_name and cmeta.has_field("custom_exam_controller_name")) else None -%}
+{%- set ec_sign = frappe.db.get_value("Company", co_name, "custom_exam_controller_signature") if (co_name and cmeta.has_field("custom_exam_controller_signature")) else None -%}
+{%- if not ec_sign and co_name -%}
+  {%- set ecf = frappe.get_all("File", filters={"attached_to_doctype": "Company", "attached_to_name": co_name, "file_name": ["like", "%controller%"]}, fields=["file_url"], order_by="creation desc", limit_page_length=1) -%}
+  {%- set ec_sign = ecf[0].file_url if ecf else None -%}
+{%- endif -%}
+{%- if not ec_sign -%}
+  {%- set ecf2 = frappe.get_all("File", filters={"file_name": ["like", "%controller_sign%"], "is_folder": 0}, fields=["file_url"], order_by="creation desc", limit_page_length=1) -%}
+  {%- set ec_sign = ecf2[0].file_url if ecf2 else None -%}
+{%- endif -%}
+
+{#- ---------- 2. STUDENT, CLASS, ROLL NO, SESSION & FATHER NAME ---------- -#}
+{%- set enr = frappe.get_all("Program Enrollment", filters={"student": doc.name, "docstatus": ["<", 2]}, fields=["name", "program", "academic_year", "academic_term", "student_batch_name"], order_by="creation desc", limit_page_length=1) -%}
+{%- set e = enr[0] if enr else None -%}
+{%- set grp = frappe.get_all("Student Group Student", filters={"student": doc.name, "active": 1}, fields=["parent", "group_roll_number"], parent_doctype="Student Group", limit_page_length=1) -%}
+{%- set roll = grp[0].group_roll_number if grp else "-" -%}
+{%- set stu_group = grp[0].parent if grp else None -%}
+
+{%- set ns = namespace(father_name="-") -%}
+{%- for gd in doc.guardians -%}
+  {%- if gd.relation and (gd.relation | lower == "father") and ns.father_name == "-" -%}
+    {%- set ns.father_name = gd.guardian_name -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- if ns.father_name == "-" and doc.guardians -%}
+  {%- set ns.father_name = doc.guardians[0].guardian_name -%}
+{%- endif -%}
+
+{#- ---------- 3. SUBJECTS (from Program Enrollment or Program) ---------- -#}
+{%- set courses = frappe.get_all("Program Enrollment Course", filters={"parent": e.name}, fields=["course", "course_name"], parent_doctype="Program Enrollment", order_by="idx asc") if e else [] -%}
+{%- if not courses and e and e.program -%}
+  {%- set courses = frappe.get_all("Program Course", filters={"parent": e.program}, fields=["course", "course_name"], parent_doctype="Program", order_by="idx asc") -%}
+{%- endif -%}
+
+<div class="adc-wrap">
+  <div class="adc-hd">
+    <table><tr>
+      {% if school_logo %}
+      <td class="lg"><div class="logobox"><img src="{{ school_logo }}"></div></td>
+      {% endif %}
+      <td>
+        <div class="sn">{{ school_name }}</div>
+        {% if school_address %}<div class="sa">{{ school_address }}</div>{% endif %}
+      </td>
+    </tr></table>
+  </div>
+
+  <div class="adc-title">Examination Admit Card {% if e and e.academic_year %}({{ e.academic_year }}){% endif %}</div>
+
+  <table class="adc-info">
+    <tr>
+      <td class="k">Student Name:</td>
+      <td class="v">{{ doc.student_name or doc.first_name }}</td>
+      <td class="k">Roll Number:</td>
+      <td class="v">{{ roll }}</td>
+      <td class="adc-photo-cell" rowspan="3">
+        <div class="adc-ph">
+          {% if doc.image %}<img src="{{ doc.image }}">{% else %}<div class="adc-ph-empty">PHOTO</div>{% endif %}
+        </div>
+      </td>
+    </tr>
+    <tr>
+      <td class="k">Father's Name:</td>
+      <td class="v">{{ ns.father_name }}</td>
+      <td class="k">Class / Program:</td>
+      <td class="v">{{ e.program if e else "-" }}{% if e and e.student_batch_name %} ({{ e.student_batch_name }}){% endif %}</td>
+    </tr>
+    <tr>
+      <td class="k">Student ID:</td>
+      <td class="v">{{ doc.name }}</td>
+      <td class="k">Session:</td>
+      <td class="v">{{ e.academic_year if e else "-" }}</td>
+    </tr>
+  </table>
+
+  <table class="adc-sub">
+    <thead>
+      <tr>
+        <th style="width: 6%; text-align: center;">S.No.</th>
+        <th style="width: 26%;">Subject</th>
+        <th style="width: 14%; text-align: center;">Exam Date</th>
+        <th style="width: 16%; text-align: center;">Timings</th>
+        <th style="width: 14%; text-align: center;">Room No.</th>
+        <th style="width: 12%; text-align: center;">Examiner</th>
+        <th style="width: 12%; text-align: center;">Supervisor</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in courses %}
+        {#- Fetch Assessment Plan for this course & student group (including Room, Examiner, Supervisor) -#}
+        {%- set ap_fields = ["schedule_date", "from_time", "to_time", "room", "examiner", "examiner_name", "supervisor", "supervisor_name"] -%}
+        {%- set ap_list = frappe.get_all("Assessment Plan", filters={"course": c.course, "student_group": stu_group, "docstatus": ["<", 2]}, fields=ap_fields, order_by="schedule_date desc", limit_page_length=1) if stu_group else [] -%}
+        {%- if not ap_list -%}
+          {%- set ap_list = frappe.get_all("Assessment Plan", filters={"course": c.course, "docstatus": ["<", 2]}, fields=ap_fields, order_by="schedule_date desc", limit_page_length=1) -%}
+        {%- endif -%}
+        {%- set ap = ap_list[0] if ap_list else None -%}
+
+        {#- Resolve readable Room Name/Number from Room DocType if available -#}
+        {%- set room_display = "-" -%}
+        {%- if ap and ap.room -%}
+          {%- set rm = frappe.db.get_value("Room", ap.room, ["room_name", "room_number"], as_dict=True) -%}
+          {%- set room_display = (rm.room_number or rm.room_name or ap.room) if rm else ap.room -%}
+        {%- endif -%}
+
+        <tr>
+          <td style="text-align: center;">{{ loop.index }}</td>
+          <td><b>{{ c.course_name or c.course }}</b></td>
+          <td style="text-align: center;">{{ frappe.utils.formatdate(ap.schedule_date) if (ap and ap.schedule_date) else "-" }}</td>
+          <td style="text-align: center;">
+            {%- if ap and ap.from_time and ap.to_time -%}
+              {{ frappe.utils.format_time(ap.from_time, "HH:mm") }} - {{ frappe.utils.format_time(ap.to_time, "HH:mm") }}
+            {%- else -%}-{%- endif -%}
+          </td>
+          <td style="text-align: center;">{{ room_display }}</td>
+          <td style="text-align: center;">{{ (ap.examiner_name or ap.examiner) if (ap and (ap.examiner_name or ap.examiner)) else "-" }}</td>
+          <td style="text-align: center;">{{ (ap.supervisor_name or ap.supervisor) if (ap and (ap.supervisor_name or ap.supervisor)) else "-" }}</td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="7" style="text-align: center; color: #777;">No subjects found in Program / Program Enrollment</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <table class="adc-ft">
+    <tr>
+      <td>
+        <div class="adc-sigbox">
+          <div style="height: 8mm"></div>
+          <div class="adc-sigline">Student Signature</div>
+        </div>
+      </td>
+      <td>
+        <div class="adc-sigbox">
+          {% if ec_sign %}<img class="adc-sigimg" src="{{ ec_sign }}">{% else %}<div style="height: 8mm"></div>{% endif %}
+          <div class="adc-sigline">{% if ec_name %}{{ ec_name }} &bull; {% endif %}Exam Controller</div>
+        </div>
+      </td>
+      <td>
+        <div class="adc-sigbox">
+          {% if pr_sign %}<img class="adc-sigimg" src="{{ pr_sign }}">{% else %}<div style="height: 8mm"></div>{% endif %}
+          <div class="adc-sigline">{% if pr_name %}{{ pr_name }} &bull; {% endif %}Principal</div>
+        </div>
+      </td>
+    </tr>
+  </table>
+</div>
